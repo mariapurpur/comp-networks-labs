@@ -1,6 +1,12 @@
 # Лабораторная работа №1
 
-1. создали Dockerfile (немного исправленный)
+## Цель работы 
+тут цель
+
+---
+## Ход работы
+
+1. Создали Dockerfile (немного исправленный)
 ```
 FROM postgres:15
 
@@ -18,7 +24,7 @@ ENV PATH="/opt/patroni-venv/bin:$PATH"
 USER postgres
 ```
 
-2. создаём docker-compose.yml
+2. Создаём docker-compose.yml
 ```
 services:
   pg-master:
@@ -73,7 +79,7 @@ volumes:
   pg-slave:
 ```
 
-3. создаём конфиг для первой ноды (postgres0.yml)
+3. Создаём конфиг для первой ноды (postgres0.yml)
 ```
 scope: my_cluster
 name: postgresql0
@@ -130,6 +136,6 @@ tags:
   clonefrom: false
   nosync: false
 ```
-4. и конфиг для второй ноды (postgres1.yml), который в целом является тем же самым, что и для первой, но вместо pg-master:8008 мы делаем pg-slave:8008. а, ну и указываем в postgresql data_dir как postgresql1, а не postgresql0.
+4. И конфиг для второй ноды (postgres1.yml), который в целом является тем же самым, что и для первой, но вместо pg-master:8008 мы делаем pg-slave:8008. Указываем в postgresql data_dir как postgresql1, а не postgresql0.
 
 5. 
