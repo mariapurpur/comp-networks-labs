@@ -141,13 +141,98 @@ scrape_configs:
 ![Promtail подцепил нужный файл](images/05_promtail_logs.png)
 
 ### Часть 2. Настройка мониторинга (Zabbix)
-#### 1. Импорт шаблона мониторинга (`template.yml`)
+
+#### 1. Импорт шаблона мониторинга
+
+`template.yml`:
+
+```yaml
+zabbix_export:
+  version: '6.4'
+  template_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+  templates:
+    - uuid: a615dc391a474a9fb24bee9f0ae57e9e
+      template: 'Test ping template'
+      name: 'Test ping template'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: a987740f59d54b57a9201f2bc2dae8dc
+          name: 'Nextcloud: ping service'
+          type: HTTP_AGENT
+          key: nextcloud.ping
+          value_type: TEXT
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.body.maintenance
+            - type: STR_REPLACE
+              parameters:
+                - 'false'
+                - healthy
+            - type: STR_REPLACE
+              parameters:
+                - 'true'
+                - unhealthy
+          url: 'http://{HOST.HOST}/status.php'
+          output_format: JSON
+          triggers:
+            - uuid: a904f3e66ca042a3a455bcf1c2fc5c8e
+              expression: 'last(/Test ping template/nextcloud.ping)="unhealthy"'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Test ping template/nextcloud.ping)="healthy"'
+              name: 'Nextcloud is in maintenance mode'
+              priority: DISASTER
+```
+Импортируем template.yml в Zabbix, в раздел Templates:
+
+<img width="1876" height="742" alt="Снимок экрана 2026-12-01 181911" src="https://github.com/user-attachments/assets/a5411d9e-85f1-4559-8de6-9a2477628073" />
+
+<img width="1651" height="555" alt="Снимок экрана 2026-12-01 181939" src="https://github.com/user-attachments/assets/348d0c68-51e0-4a5d-bb6d-02bcc271e436" />
+
 #### 2. Настройка доверенных доменов (`trusted_domains`) в Nextcloud
+
+Добавляем имя контейнера nextcloud в список доверенных доменов и проверяем результат:
+
+<img width="70%" height="379" alt="Снимок экрана 2026-11-30 200708" src="https://github.com/user-attachments/assets/8cb77a60-acec-4efc-a947-9d9e760cd242" />
+
 #### 3. Создание и настройка хоста в Zabbix
+Создаём хост Nextcloud, добавляем его в группу Applications и привязываем шаблон Test ping template.
+
+<img width="1553" height="746" alt="Снимок экрана 2026-12-03 161034" src="https://github.com/user-attachments/assets/a901f6fc-2c80-4352-b682-c7f6070a0cef" />
+
 #### 4. Проверка сбора метрик (*Latest data*) и тестирование срабатывания триггера (*Maintenance mode*)
+
+Проверяем, что Zabbix получает статус Nextcloud. В обычном режиме значение элемента Nextcloud: ping service - healthy.
+
+<img width="1304" height="467" alt="Снимок экрана 2026-12-03 161419" src="https://github.com/user-attachments/assets/5f4cc7db-2884-4021-9eaf-7dc7a9608e50" />
+
+Включаем режим обслуживания Nextcloud:
+
+<img width="70%" height="178" alt="Снимок экрана 2026-12-05 135916" src="https://github.com/user-attachments/assets/19369c64-d88c-418b-a755-bc6f728db459" />
+
+После обновления данных значение меняется на unhealthy, а триггер сообщает о переходе Nextcloud в режим обслуживания:
+
+<img width="1323" height="465" alt="Снимок экрана 2026-12-03 161651" src="https://github.com/user-attachments/assets/8d06dadc-36a2-4e87-a831-2862a23dc39c" />
+
+<img width="1543" height="278" alt="Снимок экрана 2026-12-03 161750" src="https://github.com/user-attachments/assets/96bcb677-7d6d-4992-a7fe-a783cbe2fe31" />
+
+Выключаем режим обслуживания:
+
+<img width="70%" height="178" alt="Снимок экрана 2026-12-05 140015" src="https://github.com/user-attachments/assets/1790d2a6-5356-40f2-b400-51468399e56b" />
+
+После этого статус снова становится healthy:
+
+<img width="70%" height="158" alt="Снимок экрана 2026-12-03 161841" src="https://github.com/user-attachments/assets/b9c0655e-3f1d-4215-9f4d-89f1abe561a7" />
 
 ### Часть 3. Интеграция и визуализация (Grafana)
 #### 1. Установка и активация плагина Zabbix в Grafana
+
+Устанавливаем плагин alexanderzobnin-zabbix-app и активируем его в Grafana.
+
 #### 2. Подключение источника данных Loki
 
 ![Подключение источника данных Loki 1](images/adding_loki_source_1.png)
@@ -156,12 +241,31 @@ scrape_configs:
 ![Подключение источника данных Loki 4](images/adding_loki_source_4.png)
 
 #### 3. Подключение источника данных Zabbix
+
+Добавляем источник данных Zabbix, указываем адрес API:
+
+```
+docker exec grafana grafana cli plugins install alexanderzobnin-zabbix-app 6.12.0
+```
+
+Проверяем загрузку:
+
+<img width="70%" height="140" alt="image" src="https://github.com/user-attachments/assets/11514275-9d7e-4568-b49f-07155b8845ce" />
+
+
 #### 4. Проверка получения данных в разделе *Explore*
 
 Проверяем Loki
 ![Explore Loki](images/explore_loki.png)
 
 Проверяем Zabbix
+
+Выбираем группу Applications, хост Nextcloud и элемент Nextcloud: ping service. Используем тип запроса Text, так как элемент возвращает текстовый статус.
+
+<img width="1919" height="937" alt="image" src="https://github.com/user-attachments/assets/add2df6c-1fb1-4a0b-b5d2-99a67549006f" />
+
+<img width="1919" height="945" alt="image" src="https://github.com/user-attachments/assets/f552b983-9a49-4eae-a5fe-f850278fb1dc" />
+
 
 ### Практическое задание
 #### 1. Тестирование запросов к источникам данных
@@ -192,6 +296,42 @@ scrape_configs:
 ![Создание дашборда  Loki 5](images/dashboard_loki_5.png)
 
 #### 3. Создание дашборда с визуализацией статуса из Zabbix
+
+Создаём новый дашборд Grafana с источником данных Zabbix. Добавляем панель для отображения текущего статуса Nextcloud.
+
+<img width="1919" height="954" alt="Снимок экрана 2026-12-05 135142" src="https://github.com/user-attachments/assets/397522e6-ce2c-4f86-961f-1786e07ae39e" />
+
+Для получения текстового значения выбираем тип запроса Text, а в качестве визуализации используем Stat.
+
+<img width="1919" height="941" alt="image" src="https://github.com/user-attachments/assets/172d5c55-dd7f-4076-b115-06b055d091da" />
+
+Настраиваем цветовые соответствия (Value mappings):
+
+<img width="70%" height="458" alt="image" src="https://github.com/user-attachments/assets/d4c8e31d-2f8d-4df6-91c8-e8ed16b36725" />
+
+healthy — WORKING (зелёный);
+
+unhealthy — MAINTENANCE (красный).
+
+Проверяем работу панели при включении режима обслуживания Nextcloud:
+
+<img width="70%" height="178" alt="Снимок экрана 2026-12-05 135916" src="https://github.com/user-attachments/assets/81f413eb-5059-4f6c-8067-13a7ab15e014" />
+
+Панель показывает красный статус MAINTENANCE.
+
+<img width="1914" height="939" alt="Снимок экрана 2026-12-05 135929" src="https://github.com/user-attachments/assets/6b75a112-a96a-4a66-9b4b-56ccd700ca57" />
+
+Выключаем режим обслуживания:
+
+<img width="70%" height="178" alt="Снимок экрана 2026-12-05 140015" src="https://github.com/user-attachments/assets/3db469c1-3ffc-47f1-ad87-053b1c4b20b2" />
+
+После обновления данных панель снова показывает зелёный статус WORKING.
+
+<img width="1919" height="948" alt="Снимок экрана 2026-12-05 140043" src="https://github.com/user-attachments/assets/3619af94-6ecd-4c73-87a8-66acaa54dc21" />
+
+Сохраняем созданный дашборд.
+
+<img width="50%" height="121" alt="Снимок экрана 2026-12-05 140240" src="https://github.com/user-attachments/assets/3c955836-332b-4072-9baa-140e4546a12b" />
 
 ## Ответы на контрольные вопросы
 
