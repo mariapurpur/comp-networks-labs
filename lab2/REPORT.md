@@ -1,4 +1,4 @@
-# Лабораторная работа № 1. Loki + Zabbix + Grafana
+# Лабораторная работа № 2. Loki + Zabbix + Grafana
 
 ---
 
