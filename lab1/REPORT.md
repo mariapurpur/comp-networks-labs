@@ -1,7 +1,9 @@
 # Лабораторная работа №1
 
-## Цель работы 
-тут цель
+## Цель работы
+Целью данной лабораторной работы является развёртывание и настройка высокодоступного кластера Postgres по схеме ниже с помощью Docker, Patroni, Zoo и HAProxy.  
+
+<img width="982" height="675" alt="image" src="https://github.com/user-attachments/assets/fec9d399-e948-455b-9aaa-c2791d35ccbf" />  
 
 ---
 ## Ход работы
@@ -203,7 +205,8 @@ listen postgres_read
     server pg_slave  pg-slave:5432  maxconn 100 check port 8008
 ```
 
-6. Теперь пробуем деплоить и смотрим как распределились роли.  
+6. Теперь пробуем деплоить и смотрим как распределились роли.
+
 <img width="1074" height="328" alt="image" src="https://github.com/user-attachments/assets/0d64bf80-e7a4-4e29-8b55-4de0a84b9646" />  
 <img width="1078" height="208" alt="image" src="https://github.com/user-attachments/assets/9f77cf6e-ee2b-4592-9051-46be913ae562" />  
 <img width="1175" height="189" alt="image" src="https://github.com/user-attachments/assets/77bbe046-4f4a-4432-951f-398f6f570778" />  
@@ -212,15 +215,15 @@ listen postgres_read
 
 Видим из скриншотов, что всё запустилось как надо, и лидером является master, а рабом — slave. Ура!
 
----------------------------------------------- ЗДЕСЬ ОТВЕТИТЬ НА ВОПРОСЫ
-
 ### Часть 2: Проверяем репликацию
 
-1. Возьмём в качестве клиента pgAdmin 4. Сначала создадим два сервера и на всякий случай проверим, что действительно лидером является pg-master.  
+1. Возьмём в качестве клиента pgAdmin 4. Сначала создадим два сервера и на всякий случай проверим, что действительно лидером является pg-master.
+
 <img width="1172" height="360" alt="image" src="https://github.com/user-attachments/assets/b54e1155-4405-4bef-aadb-ff800ff38e6b" />  
 <img width="312" height="280" alt="image" src="https://github.com/user-attachments/assets/d4cde937-8621-408c-b390-f58789573d03" />  
 
 2. Создадим таблицу и наполним её.
+
 <img width="661" height="400" alt="image" src="https://github.com/user-attachments/assets/24b08297-4d55-4ea6-99f4-3fb2d509bb04" />  
 <img width="655" height="401" alt="image" src="https://github.com/user-attachments/assets/52e218ba-a7f5-463f-97d7-d244f2a09442" />  
 <img width="655" height="571" alt="image" src="https://github.com/user-attachments/assets/ae9c0049-e58f-432a-b7e6-d065aec06011" />  
@@ -228,9 +231,11 @@ listen postgres_read
 <img width="692" height="494" alt="image" src="https://github.com/user-attachments/assets/7bb3d1e2-3d7c-4251-9150-65f06bbc0c77" />
 
 3. Теперь зайдём в pg-slave и заметим, что действительно произошла магия и создалась такая же таблица с такими же данными.
+
 <img width="655" height="555" alt="image" src="https://github.com/user-attachments/assets/7eca978e-6083-43b5-8833-b94b75a6cb81" />
 
 4. Попробуем добавить запись и вообще удалить эту таблицу. Как и ожидается, этого сделать не получается.
+
 <img width="740" height="389" alt="image" src="https://github.com/user-attachments/assets/16c82b27-b97f-4378-944c-10403f8a5aff" />  
 <img width="658" height="390" alt="image" src="https://github.com/user-attachments/assets/5a4d83f4-e996-402c-89c8-50972900c785" />
 
@@ -257,11 +262,13 @@ listen postgres_read
 ```
 
 2. Проверим, что всё поднимется как раньше и HAProxy тоже запустится без проблем. Как видим, всё заработало, и хоть HAProxy показывает ошибку, он работает, и это видно в дальнейшей работе с pgAdmin 4.
+
 <img width="374" height="166" alt="image" src="https://github.com/user-attachments/assets/9de266fa-29ff-463f-a143-898eaeb30749" />  
 <img width="1900" height="203" alt="image" src="https://github.com/user-attachments/assets/3b37d192-7016-4329-b37a-88d26deaac47" />  
 <img width="1863" height="695" alt="image" src="https://github.com/user-attachments/assets/e9efa63c-2321-49b9-ac2b-5f8112985e21" />
 
 3. Создадим сервер для HAProxy в pgAdmin 4 по аналогии с прошлым.
+
 <img width="666" height="430" alt="image" src="https://github.com/user-attachments/assets/25671d17-f5fc-4e8a-b8d5-d1a0b189493d" />  
 <img width="662" height="430" alt="image" src="https://github.com/user-attachments/assets/6c902fad-4e79-4376-8b49-e273b21c0b45" />
 
@@ -269,4 +276,32 @@ listen postgres_read
 
 ### Задание
 
-1. 
+1. Из вот такой красивой таблички уточняем, кто у нас лидер. Видим, что это pg-master, и выключать доступ мы будем именно до него.
+
+<img width="1072" height="139" alt="image" src="https://github.com/user-attachments/assets/9959c829-7042-4167-8442-c785189ade03" />
+
+2. Убиваем pg-master с помощью `docker stop pg-master`. Видим следующую картину в agAdmin 4.
+
+<img width="773" height="315" alt="image" src="https://github.com/user-attachments/assets/f4d9fc57-c72a-4555-bce5-3602a7cda371" />
+
+3. Переподключимся и проверим, что чтение и запись работают. Как видим, лидер поменялся на pg-slave.
+
+<img width="671" height="426" alt="image" src="https://github.com/user-attachments/assets/bef1bd88-ec95-4efd-9f62-fe8dfe515988" />  
+<img width="958" height="435" alt="image" src="https://github.com/user-attachments/assets/268c24e2-e53f-4887-8fe7-21312c251547" />  
+<img width="778" height="441" alt="image" src="https://github.com/user-attachments/assets/43e33e2b-c119-4129-87de-ad3d29f9b491" />
+
+4. Проверим потерю данных.
+
+<img width="823" height="427" alt="image" src="https://github.com/user-attachments/assets/248984c9-dd00-4c86-b2a1-8f8dc49eef7c" />
+
+Как видим, всё получилось :)
+
+## Ответы на контрольные вопросы
+
+1. Порты 8008 и 5432 вынесены в разные директивы, expose и ports. По сути, если записать 8008 в ports, то он тоже станет exposed. В чем разница?
+
+**Ответ:** Директива expose лишь декларирует, какие порты слушает контейнер, и по сути является метаданными. В общей пользовательской сети контейнеры и так видят все слушающие порты друг друга, поэтому health-check HAProxy к REST API Patroni по адресу pg-master:8008 работает без всякой публикации. Директива ports же создаёт реальное NAT-правило вида хост:контейнер и делает порт доступным с хоста, а при биндинге на 0.0.0.0 и из локальной сети, при этом публикация автоматически подразумевает expose. Именно поэтому 8008 был дополнительно вынесен в ports, чтобы проверять endpoint /primary через curl с Windows, а порт 5432 опубликован как 55433 и 5434 для подключения pgAdmin.
+
+2. При обычном перезапуске композ-проекта, будет ли сбилден заново образ? А если предварительно отредактировать файлы postgresX.yml? А если содержимое самого Dockerfile? Почему?
+
+**Ответ:** Ни обычный перезапуск композ-проекта, ни предварительная правка postgresX.yml, ни правка самого Dockerfile сами по себе пересборку не запускают. Compose не отслеживает содержимое контекста сборки и собирает образ только в том случае, если образа с указанным тегом нет локально либо если явно передан флаг --build. При явной пересборке изменённый YAML инвалидирует кэш начиная со слоя COPY, так как ключом кэша для COPY/ADD является хэш содержимого файлов, — тяжёлые слои apt и pip при этом берутся из кэша, и сборка занимает секунды. Правка же Dockerfile инвалидирует кэш с изменённой инструкции и всех последующих, поскольку ключом кэша для RUN служит текст команды. Отсюда следуют два вывода: поскольку конфиги вшиты в образ через COPY, для применения их изменений нужны пересборка и пересоздание контейнеров, а параметры секции bootstrap.dcs применяются только при первичной инициализации кластера и далее хранятся в ZooKeeper.
