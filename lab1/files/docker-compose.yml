@@ -1,0 +1,81 @@
+name: ha-pg-cluster
+
+services:
+  pg-master:
+    build: .
+    image: localhost/postgres:patroni
+    container_name: pg-master
+    hostname: pg-master
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: '/var/lib/postgresql/data/pgdata'
+    expose:
+      - 8008
+      - 5432
+    ports:
+      - "55433:5432"
+      - "8008:8008"
+    volumes:
+      - pg-master:/var/lib/postgresql/data
+    command: patroni /postgres0.yml
+    networks: [pgnet]
+
+  pg-slave:
+    build: .
+    image: localhost/postgres:patroni
+    container_name: pg-slave
+    hostname: pg-slave
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: '/var/lib/postgresql/data/pgdata'
+    expose:
+      - 8008
+      - 5432
+    ports:
+      - "5434:5432"
+      - "8009:8008"
+    volumes:
+      - pg-slave:/var/lib/postgresql/data
+    command: patroni /postgres1.yml
+    networks: [pgnet]
+
+  zoo:
+    image: confluentinc/cp-zookeeper:7.7.1
+    container_name: zoo
+    hostname: zoo
+    restart: always
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks: [pgnet]
+
+  haproxy:
+    image: haproxy:3.0
+    container_name: postgres_entrypoint
+    hostname: postgres_entrypoint
+    restart: always
+    ports:
+      - "55432:5432"
+      - "5435:5435"
+      - "7000:7000"
+    depends_on:
+      - pg-master
+      - pg-slave
+      - zoo
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks: [pgnet]
+
+networks:
+  pgnet:
+    name: pgnet
+
+volumes:
+  pg-master:
+  pg-slave:
